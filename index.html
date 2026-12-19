@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>롤체 행동추천기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">◆</span>
+    <div>
+      <h1>롤체 행동추천기</h1>
+      <p id="meta-line" class="muted"></p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btn-reset" class="ghost">새 게임</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ===== 왼쪽: 입력 ===== -->
+  <section class="col input-col">
+    <div class="card" id="card-state">
+      <h2 data-fold="state">게임 상태</h2>
+      <div class="state-grid">
+        <label>스테이지
+          <div class="stage-input">
+            <input id="in-stage" type="number" min="1" max="7" value="2"><span>-</span><input id="in-round" type="number" min="1" max="7" value="1">
+          </div>
+        </label>
+        <label>레벨 <input id="in-level" type="number" min="1" max="11" value="3"></label>
+        <label>경험치 <input id="in-xp" type="number" min="0" max="99" value="0"></label>
+        <label>골드 <input id="in-gold" type="number" min="0" max="300" value="10"></label>
+        <label>체력 <input id="in-hp" type="number" min="1" max="100" value="100"></label>
+        <label>연승/연패
+          <select id="in-streak">
+            <option value="-5">5+ 연패</option><option value="-4">4 연패</option><option value="-3">3 연패</option><option value="-2">2 연패</option>
+            <option value="0" selected>없음</option>
+            <option value="2">2 연승</option><option value="3">3 연승</option><option value="4">4 연승</option><option value="5">5+ 연승</option>
+          </select>
+        </label>
+      </div>
+      <div class="quick">
+        <button class="mini" data-gold="-2">리롤 −2</button>
+        <button class="mini" data-gold="-4">XP 구매 −4</button>
+        <button class="mini" id="btn-next-round">다음 라운드 ▶</button>
+      </div>
+    </div>
+
+    <div class="card" id="card-units">
+      <div class="row-between" data-fold="units">
+        <h2>내 유닛</h2>
+        <div class="seg" id="add-target">
+          <button data-target="board" class="on">보드에 추가</button>
+          <button data-target="bench">대기석에 추가</button>
+        </div>
+      </div>
+      <div class="zone">
+        <div class="zone-label">보드 <span id="board-count" class="muted"></span></div>
+        <div id="board" class="chips"></div>
+      </div>
+      <div class="zone">
+        <div class="zone-label">대기석 <span id="bench-count" class="muted"></span></div>
+        <div id="bench" class="chips"></div>
+      </div>
+      <p class="hint">칩 클릭 = 별 바꾸기 · ⇄ = 보드/대기석 이동 · × = 판매</p>
+      <div class="picker-tools">
+        <input id="search" type="search" placeholder="챔피언·특성 검색 (예: 아리, 개화)">
+        <div class="seg" id="cost-filter">
+          <button data-cost="0" class="on">전체</button>
+          <button data-cost="1">1</button><button data-cost="2">2</button><button data-cost="3">3</button><button data-cost="4">4</button><button data-cost="5">5</button>
+        </div>
+      </div>
+      <div id="picker" class="picker"></div>
+    </div>
+
+    <div class="card" id="card-parts">
+      <h2 data-fold="parts">보유 아이템 부품</h2>
+      <div id="components" class="components"></div>
+      <p class="hint">클릭 +1 · 우클릭 −1</p>
+    </div>
+  </section>
+
+  <!-- ===== 오른쪽: 추천 ===== -->
+  <section class="col output-col">
+    <div class="card action-card" id="card-action">
+      <h2>지금 할 행동</h2>
+      <div id="action-main" class="action-main"></div>
+      <ul id="action-list" class="action-list"></ul>
+      <div id="econ" class="econ"></div>
+    </div>
+
+    <div class="card" id="card-deck">
+      <div class="row-between" data-fold="deck">
+        <h2>추천 덱</h2>
+        <select id="comp-pin"><option value="">자동 (내 유닛 기준)</option></select>
+      </div>
+      <div id="comp-list" class="comp-list"></div>
+    </div>
+
+    <div class="card" id="card-items">
+      <h2 data-fold="items">아이템 조합 추천</h2>
+      <div id="items-out"></div>
+    </div>
+
+    <div class="two" id="card-extra">
+      <div class="card">
+        <h2 data-fold="traits">현재 시너지</h2>
+        <div id="traits" class="traits"></div>
+      </div>
+      <div class="card">
+        <h2 data-fold="roll">리롤 확률 계산기</h2>
+        <div class="roll-form">
+          <label>목표 챔피언 <select id="roll-unit"></select></label>
+          <label>내가 가진 장수 <input id="roll-have" type="number" min="0" max="9" value="0"></label>
+          <label>남들이 가진 장수 <input id="roll-others" type="number" min="0" max="20" value="0"></label>
+          <label>쓸 골드 <input id="roll-gold" type="number" min="0" max="200" value="30"></label>
+        </div>
+        <div id="roll-out" class="roll-out"></div>
+        <p class="hint">현재 레벨의 상점 확률로 5,000번 시뮬레이션. 세트 18 패치 18.7 상점 확률·기물 수 기준.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot muted">
+  데이터: CommunityDragon(게임 클라이언트 추출) · 메타: <span id="meta-src"></span> · Riot Games와 무관한 개인용 도구
+</footer>
+
+<script src="data/data.js"></script>
+<script src="data/comps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
